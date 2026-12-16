@@ -1,0 +1,209 @@
+{
+  "currency": "INR",
+  "currencySymbol": "₹",
+  "trackA": {
+    "title": "Track A: One-Time Projects with Support",
+    "subtitle": "Clear one-time scope, structured payment milestones, and dedicated post-handover support.",
+    "plans": [
+      {
+        "id": "track_a_basic",
+        "name": "Basic",
+        "price": 999,
+        "priceDisplay": "₹999",
+        "supportMonths": 3,
+        "supportLabel": "3 months support",
+        "paymentRule": "100% advance before kick-off",
+        "advanceRatio": 1.0,
+        "splitLabel": "100% advance",
+        "bestFor": "Local shops and solo owners needing a clean Google Maps & starter presence.",
+        "checkIns": "1 check-in during support window",
+        "corrections": "Up to 2 minor text or timing corrections",
+        "highlights": [
+          "Google Business Profile setup or clean-up",
+          "Category, hours, phone & map pin check",
+          "1 starter poster or digital notice graphic",
+          "3 months business-hours WhatsApp/email support"
+        ]
+      },
+      {
+        "id": "track_a_standard",
+        "name": "Standard",
+        "price": 1999,
+        "priceDisplay": "₹1,999",
+        "supportMonths": 6,
+        "supportLabel": "6 months support",
+        "paymentRule": "50% advance, 50% on final review before handover",
+        "advanceRatio": 0.5,
+        "splitLabel": "50% / 50% split",
+        "bestFor": "Growing clinics, cafes, salons, and coaching centres wanting online + print basics.",
+        "checkIns": "2 scheduled check-ins",
+        "corrections": "Up to 4 minor updates during support",
+        "recommended": true,
+        "highlights": [
+          "Complete Google Business Profile optimization",
+          "Single-page business profile website (mobile ready)",
+          "2 branded design assets (digital or print-ready)",
+          "6 months business-hours WhatsApp/email support"
+        ]
+      },
+      {
+        "id": "track_a_pro",
+        "name": "Pro",
+        "price": 3999,
+        "priceDisplay": "₹3,999",
+        "supportMonths": 12,
+        "supportLabel": "1 year support",
+        "paymentRule": "40% advance, 30% at draft review, 30% before handover",
+        "advanceRatio": 0.4,
+        "splitLabel": "40% / 30% / 30% split",
+        "bestFor": "Established restaurants, hotels, gyms, and retail stores seeking full-year care.",
+        "checkIns": "Quarterly presence check-ins (4 per year)",
+        "corrections": "Up to 8 minor updates during support",
+        "highlights": [
+          "Full Google Business Profile + Local SEO structure",
+          "Multi-section custom business website (client owned)",
+          "4 brand/offline print-ready designs (menu, banner, card, flyer)",
+          "1 year support with quarterly check-ins & review guidance"
+        ]
+      }
+    ],
+    "comparisonMatrix": [
+      {
+        "feature": "Total Fee (before optional GST)",
+        "basic": "₹999",
+        "standard": "₹1,999",
+        "pro": "₹3,999"
+      },
+      {
+        "feature": "Payment Schedule",
+        "basic": "100% advance",
+        "standard": "50% / 50% split",
+        "pro": "40% / 30% / 30% split"
+      },
+      {
+        "feature": "Google Business Profile Setup & Audit",
+        "basic": "Included",
+        "standard": "Included + Q&A & services",
+        "pro": "Full local listing + citation hygiene"
+      },
+      {
+        "feature": "Business Website",
+        "basic": "Google profile website link",
+        "standard": "1-page mobile-ready site",
+        "pro": "Multi-section website (up to 4 sections)"
+      },
+      {
+        "feature": "Design & Offline Assets",
+        "basic": "1 starter graphic",
+        "standard": "2 custom digital/print designs",
+        "pro": "4 custom digital/print designs"
+      },
+      {
+        "feature": "Revision Rounds on Drafts",
+        "basic": "1 consolidated round",
+        "standard": "2 consolidated rounds",
+        "pro": "3 consolidated rounds"
+      },
+      {
+        "feature": "Post-Handover Support Window",
+        "basic": "3 months",
+        "standard": "6 months",
+        "pro": "12 months (1 year)"
+      },
+      {
+        "feature": "Scheduled Presence Check-Ins",
+        "basic": "1 check-in",
+        "standard": "2 check-ins",
+        "pro": "4 quarterly check-ins"
+      },
+      {
+        "feature": "Minor Text / Timing Corrections",
+        "basic": "Up to 2",
+        "standard": "Up to 4",
+        "pro": "Up to 8"
+      },
+      {
+        "feature": "Account Ownership",
+        "basic": "100% Client Owned",
+        "standard": "100% Client Owned",
+        "pro": "100% Client Owned"
+      }
+    ]
+  },
+  "trackB": {
+    "title": "Track B: Monthly & Ongoing Growth",
+    "subtitle": "Structured monthly execution for businesses ready for steady updates, content, and multi-page sites.",
+    "plans": [
+      {
+        "id": "track_b_local",
+        "name": "Basic Local Presence",
+        "setupFee": 1999,
+        "monthlyFee": 999,
+        "monthlyOptional": true,
+        "setupDisplay": "₹1,999 one-time",
+        "monthlyDisplay": "+ optional ₹999/mo",
+        "advanceRule": "100% setup + optional first month advance",
+        "bestFor": "Shops wanting clean setup first and optional monthly Google profile updates.",
+        "includes": [
+          "Complete Google Business Profile setup & photo formatting",
+          "Monthly profile post & holiday hours updates (when monthly active)",
+          "Genuine customer review QR & request template",
+          "Business-hours WhatsApp & email support"
+        ]
+      },
+      {
+        "id": "track_b_growth",
+        "name": "Growth",
+        "setupFee": 1499,
+        "monthlyFee": 3999,
+        "monthlyOptional": false,
+        "setupDisplay": "₹1,499 setup",
+        "monthlyDisplay": "+ ₹3,999/mo",
+        "advanceRule": "100% setup + Month 1 fee prior to kick-off",
+        "recommended": true,
+        "bestFor": "Active restaurants, gyms, clinics, and coaching centres building steady local reach.",
+        "includes": [
+          "Social media calendar (8 posts/reels-ready graphics per month)",
+          "Google Business Profile weekly updates & local SEO hygiene",
+          "Monthly plain-language performance summary",
+          "Ad campaign setup guidance (ad spend billed directly to client)"
+        ]
+      },
+      {
+        "id": "track_b_premium",
+        "name": "Premium",
+        "setupFee": 14999,
+        "monthlyFee": 4999,
+        "monthlyOptional": false,
+        "setupDisplay": "₹14,999 (5-page website)",
+        "monthlyDisplay": "+ ₹4,999/mo",
+        "advanceRule": "50% website setup + Month 1 retainer at kick-off; 50% setup on review",
+        "bestFor": "Multi-service brands, hotels, and clinics needing a full 5-page site plus ongoing marketing.",
+        "includes": [
+          "Custom 5-page responsive website with enquiry forms & local SEO",
+          "12 monthly branded social creatives + festival/offer designs",
+          "Ongoing website content updates, speed checks & local search upkeep",
+          "Dedicated monthly review call with founders"
+        ]
+      },
+      {
+        "id": "offline_branding",
+        "name": "Offline Branding",
+        "setupFee": 499,
+        "monthlyFee": 0,
+        "monthlyOptional": false,
+        "setupDisplay": "From ₹499/design",
+        "monthlyDisplay": "Per design (print separate)",
+        "advanceRule": "100% per-design fee before final print files",
+        "bestFor": "Any business needing flex banners, menu cards, visiting cards, or shopfront signboards.",
+        "includes": [
+          "Print-ready CMYK PDF & source files for local press",
+          "Flex banners, posters, flyers, brochures, menus & signboards",
+          "Dimension & bleed verification for Silchar print vendors",
+          "Optional printing coordination at vendor actuals"
+        ]
+      }
+    ]
+  },
+  "thirdPartyNote": "Third-party costs—such as domain registration, web hosting, paid ad budgets, SMS/WhatsApp API charges, and physical printing—are billed separately at actuals directly to your account."
+}

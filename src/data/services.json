@@ -1,0 +1,214 @@
+{
+  "digital": [
+    {
+      "id": "gbp",
+      "category": "digital",
+      "name": "Google Business Profile",
+      "short": "Accurate map pins, categories, photos, and hours so nearby Silchar customers find and call you directly.",
+      "deliverables": [
+        "Profile verification guidance & pin accuracy check",
+        "Primary & secondary category alignment",
+        "Services/menu list, hours, and clean photo formatting",
+        "Genuine review QR placard design (no fake reviews)"
+      ],
+      "bestFor": "Restaurants, Clinics, Salons, Retail Shops, Coaching Centres",
+      "typicalTimeline": "3–5 working days",
+      "assignedFounder": "Debodeep",
+      "suggestedPackage": "Basic (₹999) or Basic Local Presence"
+    },
+    {
+      "id": "web-dev",
+      "category": "digital",
+      "name": "Website Development & Maintenance",
+      "short": "Fast, mobile-friendly websites built around clear services, WhatsApp/call actions, and long-term client ownership.",
+      "deliverables": [
+        "Mobile-first responsive layout in your brand colors",
+        "Direct WhatsApp, call, and enquiry form integration",
+        "Basic on-page SEO titles, meta descriptions & speed check",
+        "Full domain & hosting ownership kept in your name"
+      ],
+      "bestFor": "Clinics, Hotels, Coaching Centres, Restaurants, Retail",
+      "typicalTimeline": "7–14 working days",
+      "assignedFounder": "Debodeep",
+      "suggestedPackage": "Standard (₹1,999), Pro (₹3,999) or Premium (₹14,999)"
+    },
+    {
+      "id": "local-seo",
+      "category": "digital",
+      "name": "Local SEO",
+      "short": "Practical search structure and local directory consistency so people searching in Silchar understand what you offer.",
+      "deliverables": [
+        "Silchar & Barak Valley keyword mapping on core pages",
+        "Consistent Name, Address & Phone (NAP) audit",
+        "Schema.org local business structured data setup",
+        "Clear plain-language checklist without inflated ranking promises"
+      ],
+      "bestFor": "Clinics, Automobile Dealers, Coaching Centres, Hotels",
+      "typicalTimeline": "Ongoing or bundled with Pro / Growth",
+      "assignedFounder": "Debodeep",
+      "suggestedPackage": "Pro (₹3,999) or Growth (₹3,999/mo)"
+    },
+    {
+      "id": "social-media",
+      "category": "digital",
+      "name": "Social Media Management",
+      "short": "Consistent Instagram and Facebook posts tailored to local offers, seasonal festivals, and real everyday business stories.",
+      "deliverables": [
+        "Monthly content calendar aligned to your offers",
+        "Custom branded feed posts and reel covers",
+        "Consistent bio, highlights, and WhatsApp link setup",
+        "Monthly plain-English engagement recap"
+      ],
+      "bestFor": "Cafes, Juice Shops, Gyms, Salons, Restaurants",
+      "typicalTimeline": "Monthly cadence",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "Growth (₹3,999/mo) or Premium (₹4,999/mo)"
+    },
+    {
+      "id": "graphic-design",
+      "category": "digital",
+      "name": "Graphic Design & Branding",
+      "short": "Clean logos, color systems, social templates, and packaging graphics that make your business recognizable.",
+      "deliverables": [
+        "Consistent typography and color palette guide",
+        "Social media & WhatsApp status announcement templates",
+        "Digital rate cards, offer creatives, and standee visuals",
+        "High-resolution PNG, PDF, and editable source handover"
+      ],
+      "bestFor": "New Cafes, Juice Shops, Salons, Retail Brands",
+      "typicalTimeline": "4–7 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "Standard (₹1,999) or Offline/Design Add-ons"
+    },
+    {
+      "id": "photo-video",
+      "category": "digital",
+      "name": "Photography & Videography",
+      "short": "Real photos and short vertical clips of your food, space, or products shot in natural on-site lighting in Silchar.",
+      "deliverables": [
+        "On-location shoot scheduling in Silchar",
+        "Edited photos sized for Google Maps, Instagram & menus",
+        "Short vertical reels showcasing real team & products",
+        "Clean raw & edited media folder handover"
+      ],
+      "bestFor": "Restaurants, Cafes, Hotels, Gyms, Automobile Showrooms",
+      "typicalTimeline": "Scheduled shoot + 5 days edit",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "Custom Quote or Growth Add-on"
+    },
+    {
+      "id": "digital-marketing",
+      "category": "digital",
+      "name": "Digital Marketing & Lead Gen",
+      "short": "Focused Meta and Google local reach campaigns aimed at real enquiries, with ad spend paid directly from your own account.",
+      "deliverables": [
+        "Local radius targeting around Silchar & nearby towns",
+        "Ad creative & clear WhatsApp / form call-to-action",
+        "Transparent budget tracking (no hidden markup on ad spend)",
+        "Weekly lead quality check-in"
+      ],
+      "bestFor": "Gyms, Coaching Centres, Clinics, Automobile, Hotels",
+      "typicalTimeline": "Monthly campaign cycle",
+      "assignedFounder": "Sharuk",
+      "suggestedPackage": "Growth (₹3,999/mo) or Custom Quote"
+    }
+  ],
+  "offline": [
+    {
+      "id": "flex-banners",
+      "category": "offline",
+      "name": "Flex & Banner Design",
+      "short": "High-contrast outdoor flex and roll-up standee layouts built to stay readable from across busy Silchar streets.",
+      "deliverables": [
+        "Exact foot/inch print sizing with safe bleed margins",
+        "Bold typography readable from moving traffic",
+        "Print-ready CMYK PDF export for local press",
+        "1 consolidated revision round included"
+      ],
+      "bestFor": "Coaching Centres, Retail Shops, Gyms, Events",
+      "typicalTimeline": "2–3 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "From ₹499/design"
+    },
+    {
+      "id": "posters-flyers",
+      "category": "offline",
+      "name": "Posters, Flyers & Brochures",
+      "short": "Structured handouts, tri-fold brochures, and notice-board posters with clear offers and scan-to-WhatsApp QR codes.",
+      "deliverables": [
+        "A4 / A5 / tri-fold print layouts with crop marks",
+        "Scannable QR code pointing to Maps or WhatsApp",
+        "Clear offer hierarchy without visual clutter",
+        "Digital preview + press-ready PDF"
+      ],
+      "bestFor": "Coaching Centres, Clinics, Salons, Juice Shops",
+      "typicalTimeline": "2–4 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "From ₹499/design"
+    },
+    {
+      "id": "business-cards",
+      "category": "offline",
+      "name": "Business Cards",
+      "short": "Crisp front-and-back visiting cards that customers keep, featuring clear phone, address, and QR map details.",
+      "deliverables": [
+        "Front & back print-ready 3.5 x 2 inch layout",
+        "Matte, gloss, or textured finish guidance",
+        "Optional digital vCard QR integration",
+        "Press-ready PDF & PNG proof"
+      ],
+      "bestFor": "All local business owners, doctors, consultants & showrooms",
+      "typicalTimeline": "2 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "From ₹499/design"
+    },
+    {
+      "id": "signboards",
+      "category": "offline",
+      "name": "Signboards & Hoardings",
+      "short": "Storefront glow-sign boards, ACP panels, and highway hoardings designed for instant visibility day and night.",
+      "deliverables": [
+        "Scale-accurate storefront & hoarding artwork",
+        "Daylight & backlit contrast testing",
+        "Vector logo & lettering files for fabricators",
+        "Material thickness & lighting recommendations"
+      ],
+      "bestFor": "Restaurants, Retail Shops, Hotels, Automobile, Clinics",
+      "typicalTimeline": "3–5 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "From ₹499/design or Custom"
+    },
+    {
+      "id": "menu-cards",
+      "category": "offline",
+      "name": "Menu Cards",
+      "short": "Easy-to-scan printed and table-QR menus for restaurants, cafes, and juice shops that highlight your best items.",
+      "deliverables": [
+        "Clean dish grouping, pricing alignment & veg/non-veg markers",
+        "Folder, single-sheet, or tent-card layout options",
+        "Matching digital PDF menu for WhatsApp sharing",
+        "Press-ready CMYK files"
+      ],
+      "bestFor": "Restaurants, Cafes, Juice Shops, Hotels",
+      "typicalTimeline": "3–5 working days",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "From ₹499/design"
+    },
+    {
+      "id": "printing-coord",
+      "category": "offline",
+      "name": "Printing Coordination",
+      "short": "Practical help getting your approved designs printed cleanly with trusted Silchar vendors—at actual vendor rates.",
+      "deliverables": [
+        "Paper GSM, lamination & flex thickness guidance",
+        "Direct vendor quote comparison (paid at actuals)",
+        "Pre-press color and bleed check before bulk run",
+        "Delivery coordination within Silchar town"
+      ],
+      "bestFor": "Any client ordering flex, cards, menus, or flyers",
+      "typicalTimeline": "Depends on print quantity",
+      "assignedFounder": "Fahim",
+      "suggestedPackage": "Add-on (printing billed at actuals)"
+    }
+  ]
+}
