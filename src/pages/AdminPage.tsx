@@ -2,20 +2,59 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   CheckCircle2,
+  Cloud,
+  Copy,
+  Download,
   ExternalLink,
   KeyRound,
+  Lock,
   LogOut,
   Mail,
   RefreshCw,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site.ts';
 import type { DecisionTriageData } from '../db/schema.ts';
+import { apiUrl } from '../lib/api.ts';
 import { LIFECYCLE_TEMPLATE_LIST } from '../lib/email/templates.ts';
 import { auth, authFetch, logOut, signInWithGoogle } from '../lib/firebase.ts';
+
+const AMPLIFY_YML_CONTENT = `version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+customRules:
+  - source: '</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|jpeg|json|png|svg|txt|webp|woff|woff2|xml)$)([^.]+$)/>'
+    target: /index.html
+    status: '200'
+`;
+
+interface AdminInfo {
+  adminEmail: string;
+  authMode: 'env' | 'database';
+  secretKeyConfigured: boolean;
+  emailTransport: string;
+  geminiConfigured: boolean;
+  databaseConfigured: boolean;
+  corsOriginsConfigured: boolean;
+  amplifySpecPresent: boolean;
+}
 
 interface EmailLogItem {
   id: string;
@@ -75,9 +114,32 @@ const PAYMENT_STATUS_LABELS: Record<AdminLead['paymentStatus'], string> = {
 export function AdminPage() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  // Held in React state memory only (never localStorage/sessionStorage)
+
+  // All auth tokens/secrets stay in React state memory only (never localStorage/sessionStorage)
+  const [adminToken, setAdminToken] = useState('');
+  const [adminSessionEmail, setAdminSessionEmail] = useState('');
   const [adminSecretInput, setAdminSecretInput] = useState('');
   const [activeAdminSecret, setActiveAdminSecret] = useState('');
+
+  // Server auth status & login/setup form
+  const [setupRequired, setSetupRequired] = useState<boolean>(false);
+  const [envOverrideActive, setEnvOverrideActive] = useState<boolean>(false);
+  const [statusLoading, setStatusLoading] = useState<boolean>(true);
+  const [loginEmail, setLoginEmail] = useState<string>(SITE_CONFIG.email);
+  const [loginPassword, setLoginPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [showAdvancedKey, setShowAdvancedKey] = useState(false);
+
+  // Authenticated tab & settings info
+  const [activeTab, setActiveTab] = useState<'leads' | 'amplify'>('leads');
+  const [adminInfo, setAdminInfo] = useState<AdminInfo | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [amplifyCopied, setAmplifyCopied] = useState(false);
 
   const [leads, setLeads] = useState<AdminLead[]>([]);
   const [loading, setLoading] = useState(false);
@@ -109,6 +171,11 @@ export function AdminPage() {
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
 
+  const authOpts = useMemo(
+    () => ({ adminSecret: activeAdminSecret, adminToken }),
+    [activeAdminSecret, adminToken],
+  );
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
@@ -117,14 +184,41 @@ export function AdminPage() {
     return () => unsub();
   }, []);
 
-  const isAuthenticated = Boolean(firebaseUser) || activeAdminSecret.length > 0;
+  const loadAuthStatus = useCallback(async () => {
+    setStatusLoading(true);
+    try {
+      const resp = await fetch(apiUrl('/api/admin/auth/status'));
+      if (!resp.ok) throw new Error('status error');
+      const json = (await resp.json()) as {
+        setupRequired?: boolean;
+        envOverrideActive?: boolean;
+        configuredEmail?: string;
+      };
+      setSetupRequired(Boolean(json.setupRequired));
+      setEnvOverrideActive(Boolean(json.envOverrideActive));
+      if (json.configuredEmail) {
+        setLoginEmail(json.configuredEmail);
+      }
+    } catch {
+      // Keep default login form visible on transient error
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAuthStatus();
+  }, [loadAuthStatus]);
+
+  const isAuthenticated =
+    Boolean(firebaseUser) || adminToken.length > 0 || activeAdminSecret.length > 0;
 
   const fetchLeads = useCallback(async () => {
     if (!isAuthenticated) return;
     setLoading(true);
     setError(null);
     try {
-      const resp = await authFetch('/api/admin/leads', {}, activeAdminSecret);
+      const resp = await authFetch('/api/admin/leads', {}, authOpts);
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || 'Failed to load leads.');
       setLeads(json.leads || []);
@@ -140,13 +234,27 @@ export function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeAdminSecret, isAuthenticated, selectedLead]);
+  }, [authOpts, isAuthenticated, selectedLead]);
+
+  const fetchAdminInfo = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const resp = await authFetch('/api/admin/info', {}, authOpts);
+      if (resp.ok) {
+        const json = (await resp.json()) as AdminInfo;
+        setAdminInfo(json);
+      }
+    } catch {
+      // non-fatal
+    }
+  }, [authOpts, isAuthenticated]);
 
   useEffect(() => {
     if (isAuthenticated) {
       void fetchLeads();
+      void fetchAdminInfo();
     }
-  }, [isAuthenticated, fetchLeads]);
+  }, [isAuthenticated, fetchLeads, fetchAdminInfo]);
 
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
@@ -179,7 +287,7 @@ export function AdminPage() {
           method: 'PATCH',
           body: JSON.stringify(patch),
         },
-        activeAdminSecret,
+        authOpts,
       );
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || 'Update failed.');
@@ -203,7 +311,7 @@ export function AdminPage() {
       const resp = await authFetch(
         `/api/admin/leads/${id}/triage`,
         { method: 'POST' },
-        activeAdminSecret,
+        authOpts,
       );
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || 'Gemini Decision 1 scoring failed.');
@@ -235,7 +343,7 @@ export function AdminPage() {
             mergeFields,
           }),
         },
-        activeAdminSecret,
+        authOpts,
       );
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || 'Email action failed.');
@@ -258,6 +366,58 @@ export function AdminPage() {
     }
   }
 
+  async function handleEmailPasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    if (!loginEmail.trim() || !loginPassword) {
+      setAuthError('Please enter your admin email and password.');
+      return;
+    }
+    if (setupRequired) {
+      if (loginPassword.length < 8) {
+        setAuthError('Password must be at least 8 characters long.');
+        return;
+      }
+      if (loginPassword !== confirmPassword) {
+        setAuthError('Passwords do not match.');
+        return;
+      }
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const endpoint = setupRequired ? '/api/admin/auth/setup' : '/api/admin/auth/login';
+      const resp = await fetch(apiUrl(endpoint), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const json = (await resp.json()) as {
+        token?: string;
+        email?: string;
+        error?: string;
+        setupRequired?: boolean;
+      };
+      if (!resp.ok) {
+        if (json.setupRequired) setSetupRequired(true);
+        throw new Error(json.error || 'Authentication failed.');
+      }
+      if (!json.token) throw new Error('Server did not return a session token.');
+      setAdminToken(json.token);
+      setAdminSessionEmail(json.email ?? loginEmail.trim());
+      setLoginPassword('');
+      setConfirmPassword('');
+      setSetupRequired(false);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
+
   function handleSecretSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (adminSecretInput.trim()) {
@@ -265,10 +425,68 @@ export function AdminPage() {
     }
   }
 
-  if (!authReady) {
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordFeedback(null);
+    if (newPassword.length < 8) {
+      setPasswordFeedback({ type: 'err', text: 'New password must be at least 8 characters.' });
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setPasswordFeedback({ type: 'err', text: 'New passwords do not match.' });
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const resp = await authFetch(
+        '/api/admin/auth/change-password',
+        {
+          method: 'POST',
+          body: JSON.stringify({ newPassword }),
+        },
+        authOpts,
+      );
+      const json = (await resp.json()) as { error?: string };
+      if (!resp.ok) throw new Error(json.error || 'Could not update password.');
+      setNewPassword('');
+      setNewPasswordConfirm('');
+      setPasswordFeedback({ type: 'ok', text: 'Admin password updated and securely hashed.' });
+    } catch (err) {
+      setPasswordFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Password update failed.',
+      });
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
+  function handleCopyAmplifyYml() {
+    try {
+      void navigator.clipboard?.writeText(AMPLIFY_YML_CONTENT);
+      setAmplifyCopied(true);
+      window.setTimeout(() => setAmplifyCopied(false), 3000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  function handleDownloadAmplifyYml() {
+    const blob = new Blob([AMPLIFY_YML_CONTENT], { type: 'text/yaml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'amplify.yml';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  if (!authReady || statusLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-slate-500">
-        Checking founder session…
+        Checking admin session…
       </div>
     );
   }
@@ -280,52 +498,138 @@ export function AdminPage() {
           <div className="rounded-xl border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-[#0d7f7c] dark:text-[#2dd4bf]">
-                Founder Access Only
+                {setupRequired ? 'First-Run Admin Setup' : 'Admin Access Only'}
               </p>
               <h1 className="text-2xl font-bold text-[#0f1b3d] dark:text-[#e6edf7]">
-                TrieSolver Sales Register
+                TrieSolver Admin Panel
               </h1>
               <p className="text-xs text-slate-600 dark:text-[#9aa5c0]">
-                Sign in with an authorized founder Google account (Sharuk, Deep, or Fahim) or
-                provide your server admin secret key.
+                {setupRequired
+                  ? 'Set your initial admin password once below. It is hashed securely on the server and locked after setup.'
+                  : 'Sign in with your admin email and password to manage leads, emails, and AWS Amplify deployment settings.'}
               </p>
+            </div>
+
+            {authError && (
+              <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleEmailPasswordSubmit} className="space-y-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="admin-email" className="text-xs font-semibold">
+                  Admin Email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="triesolver@gmail.com"
+                  className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="admin-password" className="text-xs font-semibold flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>{setupRequired ? 'Create Admin Password' : 'Password'}</span>
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  required
+                  autoComplete={setupRequired ? 'new-password' : 'current-password'}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder={setupRequired ? 'Minimum 8 characters' : 'Enter your password'}
+                  className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-sm"
+                />
+              </div>
+
+              {setupRequired && (
+                <div className="space-y-1.5">
+                  <label htmlFor="admin-password-confirm" className="text-xs font-semibold">
+                    Confirm Admin Password
+                  </label>
+                  <input
+                    id="admin-password-confirm"
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-sm"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={authSubmitting}
+                className="w-full min-h-[44px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-sm cursor-pointer disabled:opacity-60"
+              >
+                {authSubmitting
+                  ? setupRequired
+                    ? 'Saving & signing in…'
+                    : 'Signing in…'
+                  : setupRequired
+                    ? 'Save Admin Password & Sign In'
+                    : 'Sign in to Admin Panel'}
+              </button>
+            </form>
+
+            {envOverrideActive && (
+              <p className="text-[11px] text-slate-500 dark:text-[#7480a8]">
+                Managed via server environment variable (ADMIN_LOGIN_PASSWORD).
+              </p>
+            )}
+
+            <div className="relative py-1 flex items-center justify-center">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-[#22346a]" />
+              <span className="px-3 text-[11px] text-slate-500">or</span>
+              <span className="h-px flex-1 bg-slate-200 dark:bg-[#22346a]" />
             </div>
 
             <button
               type="button"
               onClick={() => void signInWithGoogle()}
-              className="w-full min-h-[44px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-sm font-semibold cursor-pointer hover:border-[#0d7f7c]"
             >
               Sign in with Google
             </button>
 
-            <div className="relative py-2 flex items-center justify-center">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-[#22346a]" />
-              <span className="px-3 text-[11px] text-slate-500">or admin secret key</span>
-              <span className="h-px flex-1 bg-slate-200 dark:bg-[#22346a]" />
-            </div>
-
-            <form onSubmit={handleSecretSubmit} className="space-y-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Admin Secret Key</span>
-                </label>
-                <input
-                  type="password"
-                  value={adminSecretInput}
-                  onChange={(e) => setAdminSecretInput(e.target.value)}
-                  placeholder="Enter ADMIN_SECRET_KEY"
-                  className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-sm"
-                />
-              </div>
+            <div className="pt-1 border-t border-slate-100 dark:border-[#22346a]">
               <button
-                type="submit"
-                className="w-full min-h-[44px] px-4 rounded-lg border border-slate-200 dark:border-[#22346a] text-sm font-semibold cursor-pointer hover:border-[#0d7f7c]"
+                type="button"
+                onClick={() => setShowAdvancedKey((prev) => !prev)}
+                className="text-xs font-medium text-slate-500 dark:text-[#7480a8] hover:text-[#0d7f7c] dark:hover:text-[#2dd4bf] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                Unlock with Admin Key
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>{showAdvancedKey ? 'Hide secret key option' : 'Use Admin Secret Key instead'}</span>
               </button>
-            </form>
+              {showAdvancedKey && (
+                <form onSubmit={handleSecretSubmit} className="mt-3 space-y-2.5">
+                  <input
+                    type="password"
+                    value={adminSecretInput}
+                    onChange={(e) => setAdminSecretInput(e.target.value)}
+                    placeholder="Enter server ADMIN_SECRET_KEY"
+                    className="w-full min-h-[42px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full min-h-[40px] px-4 rounded-lg border border-slate-200 dark:border-[#22346a] text-xs font-semibold cursor-pointer hover:border-[#0d7f7c]"
+                  >
+                    Unlock with Secret Key
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -339,21 +643,27 @@ export function AdminPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-[#22346a]">
           <div>
             <p className="text-xs font-semibold text-[#0d7f7c] dark:text-[#2dd4bf]">
-              TrieSolver_Sales_Register · Live PostgreSQL
+              TrieSolver Admin Panel · Live PostgreSQL
             </p>
             <h1 className="text-2xl font-bold text-[#0f1b3d] dark:text-[#e6edf7]">
-              Founder Lead Dashboard
+              {activeTab === 'leads' ? 'Sales Register & Lead Desk' : 'Security & AWS Amplify'}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs text-slate-600 dark:text-[#9aa5c0]">
-              Signed in: <strong>{firebaseUser?.email ?? 'Admin Key Session'}</strong>
+              Signed in:{' '}
+              <strong>
+                {firebaseUser?.email ?? adminSessionEmail ?? 'Admin Key Session'}
+              </strong>
             </span>
             <button
               type="button"
-              onClick={() => void fetchLeads()}
-              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => {
+                void fetchLeads();
+                void fetchAdminInfo();
+              }}
+              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -363,9 +673,15 @@ export function AdminPage() {
               onClick={() => {
                 setActiveAdminSecret('');
                 setAdminSecretInput('');
+                setAdminToken('');
+                setAdminSessionEmail('');
+                setAdminInfo(null);
+                setLeads([]);
+                setSelectedLead(null);
                 if (firebaseUser) void logOut();
+                void loadAuthStatus();
               }}
-              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign out</span>
@@ -373,11 +689,206 @@ export function AdminPage() {
           </div>
         </div>
 
+        {/* Underline Tabs */}
+        <div className="flex items-center gap-6 border-b border-slate-200 dark:border-[#22346a]">
+          <button
+            type="button"
+            onClick={() => setActiveTab('leads')}
+            className={`pb-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'leads'
+                ? 'border-[#0d7f7c] dark:border-[#2dd4bf] text-[#0f1b3d] dark:text-[#e6edf7]'
+                : 'border-transparent text-slate-500 dark:text-[#7480a8] hover:text-[#0f1b3d] dark:hover:text-[#e6edf7]'
+            }`}
+          >
+            Leads & Sales Register ({leads.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('amplify')}
+            className={`pb-3 text-sm font-semibold border-b-2 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'amplify'
+                ? 'border-[#0d7f7c] dark:border-[#2dd4bf] text-[#0f1b3d] dark:text-[#e6edf7]'
+                : 'border-transparent text-slate-500 dark:text-[#7480a8] hover:text-[#0f1b3d] dark:hover:text-[#e6edf7]'
+            }`}
+          >
+            <Cloud className="w-4 h-4" />
+            <span>Security & AWS Amplify</span>
+          </button>
+        </div>
+
         {error && (
           <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
             {error}
           </div>
         )}
+
+        {activeTab === 'amplify' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* AWS Amplify Connection Card */}
+            <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] p-6 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-[#0d7f7c] dark:text-[#2dd4bf] inline-flex items-center gap-1.5">
+                    <Cloud className="w-4 h-4" />
+                    <span>AWS Amplify Hosting</span>
+                  </p>
+                  <h2 className="text-xl font-bold text-[#0f1b3d] dark:text-[#e6edf7]">
+                    Connect TrieSolver to AWS Amplify
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-[#9aa5c0] max-w-xl">
+                    This repository includes a ready-to-use <code className="font-mono-tabular">amplify.yml</code> build configuration for hosting the Vite frontend on AWS Amplify with custom domain <code className="font-mono-tabular">triesolver.com</code>.
+                  </p>
+                </div>
+                <a
+                  href="https://console.aws.amazon.com/amplify/home"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <span>Open AWS Amplify Console</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <ol className="space-y-2.5 text-xs text-slate-700 dark:text-[#c7d2e8] list-decimal list-inside">
+                <li>Push this project to your GitHub repository.</li>
+                <li>In AWS Amplify Console, click <strong>Create new app</strong> and connect your repository and branch.</li>
+                <li>Amplify automatically reads <code className="font-mono-tabular">amplify.yml</code> (<code className="font-mono-tabular">npm ci</code> → <code className="font-mono-tabular">npm run build</code> → publishes <code className="font-mono-tabular">dist/</code>).</li>
+                <li>Because leads, emails, and admin auth run on the Express + PostgreSQL server, deploy the backend separately (AWS App Runner, Elastic Beanstalk, EC2, or Cloud Run).</li>
+                <li>Set <code className="font-mono-tabular">VITE_API_BASE_URL</code> in Amplify to your backend URL, and add your Amplify &amp; <code className="font-mono-tabular">triesolver.com</code> domains to <code className="font-mono-tabular">ALLOWED_CORS_ORIGINS</code> on the backend.</li>
+                <li>Map <code className="font-mono-tabular">triesolver.com</code> under <strong>Amplify → Hosting → Custom domains</strong> (and add it to Firebase Authorized Domains if using Google Sign-In).</li>
+              </ol>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#0f1b3d] dark:text-[#e6edf7]">
+                    amplify.yml Build Specification
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyAmplifyYml}
+                      className="min-h-[34px] px-3 rounded-md border border-slate-200 dark:border-[#22346a] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#0d7f7c]"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{amplifyCopied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadAmplifyYml}
+                      className="min-h-[34px] px-3 rounded-md border border-slate-200 dark:border-[#22346a] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#0d7f7c]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download</span>
+                    </button>
+                  </div>
+                </div>
+                <pre className="rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#0b1430] p-4 text-[11px] font-mono-tabular overflow-x-auto leading-relaxed">
+                  {AMPLIFY_YML_CONTENT}
+                </pre>
+              </div>
+            </div>
+
+            {/* Right Column: Security & Environment Readiness */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="rounded-xl border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] p-6 space-y-4">
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  <ShieldCheck className="w-4 h-4 text-[#0d7f7c] dark:text-[#2dd4bf]" />
+                  <span>Admin Password &amp; Security</span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-[#9aa5c0]">
+                  Account:{' '}
+                  <strong className="text-[#0f1b3d] dark:text-[#e6edf7]">
+                    {adminInfo?.adminEmail ?? adminSessionEmail ?? SITE_CONFIG.email}
+                  </strong>
+                  {' · '}
+                  Source:{' '}
+                  <strong className="text-[#0f1b3d] dark:text-[#e6edf7]">
+                    {adminInfo?.authMode === 'env'
+                      ? 'Server Environment Variable'
+                      : 'Encrypted PostgreSQL Hash (scrypt)'}
+                  </strong>
+                </p>
+
+                {adminInfo?.authMode === 'env' ? (
+                  <p className="text-xs text-slate-600 dark:text-[#9aa5c0] rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] p-3">
+                    Your password is controlled by <code className="font-mono-tabular">ADMIN_LOGIN_PASSWORD</code> in your hosting Secrets panel. Update it there to rotate your password.
+                  </p>
+                ) : (
+                  <form onSubmit={handleChangePassword} className="space-y-3">
+                    <div className="space-y-1">
+                      <label htmlFor="new-admin-pw" className="text-xs font-semibold">
+                        Update Admin Password
+                      </label>
+                      <input
+                        id="new-admin-pw"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="New password (min 8 chars)"
+                        className="w-full min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-xs"
+                      />
+                    </div>
+                    <input
+                      type="password"
+                      value={newPasswordConfirm}
+                      onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                      placeholder="Confirm new password"
+                      className="w-full min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={passwordSaving}
+                      className="min-h-[40px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      {passwordSaving ? 'Updating…' : 'Save New Password'}
+                    </button>
+                    {passwordFeedback && (
+                      <p
+                        className={`text-xs ${
+                          passwordFeedback.type === 'ok'
+                            ? 'text-[#0d7f7c] dark:text-[#2dd4bf]'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {passwordFeedback.text}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] p-6 space-y-3">
+                <h3 className="text-sm font-bold">Server Readiness Summary</h3>
+                <dl className="divide-y divide-slate-200 dark:divide-[#22346a] text-xs">
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <dt className="text-slate-600 dark:text-[#9aa5c0]">amplify.yml present</dt>
+                    <dd className="font-semibold">{adminInfo?.amplifySpecPresent ? 'Yes' : 'Checking'}</dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <dt className="text-slate-600 dark:text-[#9aa5c0]">PostgreSQL database</dt>
+                    <dd className="font-semibold">{adminInfo?.databaseConfigured ? 'Configured' : 'Not set'}</dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <dt className="text-slate-600 dark:text-[#9aa5c0]">Email transport</dt>
+                    <dd className="font-semibold">{adminInfo?.emailTransport ?? '—'}</dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <dt className="text-slate-600 dark:text-[#9aa5c0]">Cross-origin allowlist (CORS)</dt>
+                    <dd className="font-semibold">
+                      {adminInfo?.corsOriginsConfigured ? 'Configured' : 'Same-origin only'}
+                    </dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <dt className="text-slate-600 dark:text-[#9aa5c0]">Backup ADMIN_SECRET_KEY</dt>
+                    <dd className="font-semibold">{adminInfo?.secretKeyConfigured ? 'Set' : 'Not set'}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
 
         {/* Filter & Search Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -553,6 +1064,8 @@ export function AdminPage() {
             </tbody>
           </table>
         </div>
+          </>
+        )}
       </div>
 
       {/* Lead Detail, Gemini Decision 1 Triage & Email #3-#11 Drawer */}

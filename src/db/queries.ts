@@ -1,10 +1,12 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
+  adminCredentials,
   agreementAcceptances,
   emailLogs,
   leads,
   users,
+  type AdminCredentialRow,
   type DecisionTriageData,
   type LeadRow,
   type NewLeadRow,
@@ -152,6 +154,69 @@ export async function listEmailLogsForLead(leadId: string) {
       .orderBy(desc(emailLogs.sentAt));
   } catch (error) {
     console.error('Failed to list email logs:', error);
+    throw new Error('Database query failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function getAdminCredential(): Promise<AdminCredentialRow | undefined> {
+  try {
+    const result = await db
+      .select()
+      .from(adminCredentials)
+      .where(eq(adminCredentials.id, 1));
+    return result[0];
+  } catch (error) {
+    console.error('Failed to read admin credential:', error);
+    throw new Error('Database query failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function claimInitialAdminCredential(
+  email: string,
+  passwordHash: string,
+): Promise<AdminCredentialRow | null> {
+  try {
+    const result = await db
+      .insert(adminCredentials)
+      .values({
+        id: 1,
+        email: email.trim().toLowerCase(),
+        passwordHash,
+      })
+      .onConflictDoNothing({ target: adminCredentials.id })
+      .returning();
+    return result[0] ?? null;
+  } catch (error) {
+    console.error('Failed to initialize admin credential:', error);
+    throw new Error('Database query failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function updateAdminCredential(
+  email: string,
+  passwordHash: string,
+): Promise<AdminCredentialRow | undefined> {
+  try {
+    const normalizedEmail = email.trim().toLowerCase();
+    const result = await db
+      .insert(adminCredentials)
+      .values({
+        id: 1,
+        email: normalizedEmail,
+        passwordHash,
+      })
+      .onConflictDoUpdate({
+        target: adminCredentials.id,
+        set: {
+          email: normalizedEmail,
+          passwordHash,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result[0];
+  } catch (error) {
+    console.error('Failed to update admin credential:', error);
     throw new Error('Database query failed. Please try again later.', { cause: error });
   }
 }

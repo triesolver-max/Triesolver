@@ -8,18 +8,29 @@ import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import { SITE_CONFIG } from './src/config/site.ts';
 import {
+  claimInitialAdminCredential,
   createAgreementAcceptance,
   createLeadRecord,
+  getAdminCredential,
   getLeadById,
   getNextSaleId,
   listEmailLogsForLead,
   listLeads,
+  updateAdminCredential,
   updateLeadFields,
 } from './src/db/queries.ts';
+import {
+  createAdminSessionToken,
+  getEnvAdminConfig,
+  hashPassword,
+  timingSafeStringMatch,
+  verifyEnvAdminCredentials,
+  verifyPassword,
+} from './src/lib/admin-auth.ts';
 import { runLeadDecisionTriage } from './src/lib/decisions.ts';
 import { sendAndLogTemplateEmail } from './src/lib/email/mailer.ts';
 import { renderEmailTemplate } from './src/lib/email/templates.ts';
-import { requireAdminAuth } from './src/middleware/auth.ts';
+import { requireAdminAuth, type AuthRequest } from './src/middleware/auth.ts';
 
 const PORT = 3000;
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
@@ -51,6 +62,19 @@ const upload = multer({
 });
 
 // Basic in-memory sliding window IP rate limiter for enquiry submission
+const authRateMap = new Map<string, number[]>();
+function isAuthRateLimited(ip: string, maxRequests = 12, windowMs = 15 * 60 * 1000): boolean {
+  const now = Date.now();
+  const timestamps = (authRateMap.get(ip) ?? []).filter((ts) => now - ts < windowMs);
+  if (timestamps.length >= maxRequests) {
+    authRateMap.set(ip, timestamps);
+    return true;
+  }
+  timestamps.push(now);
+  authRateMap.set(ip, timestamps);
+  return false;
+}
+
 const enquiryRateMap = new Map<string, number[]>();
 function isRateLimited(ip: string, maxRequests = 15, windowMs = 15 * 60 * 1000): boolean {
   const now = Date.now();
@@ -206,6 +230,30 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
+
+  // Allow explicitly configured cross-origin frontend hosts (e.g., AWS Amplify domain)
+  const allowedOrigins = new Set(
+    (process.env['ALLOWED_CORS_ORIGINS'] ?? '')
+      .split(',')
+      .map((o) => o.trim().replace(/\/$/, ''))
+      .filter(Boolean),
+  );
+  if (allowedOrigins.size > 0) {
+    app.use('/api', (req: Request, res: Response, next) => {
+      const origin = req.headers.origin?.replace(/\/$/, '');
+      if (origin && allowedOrigins.has(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Secret');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      }
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+      next();
+    });
+  }
 
   // Safe static delivery for uploaded client assets
   app.get('/uploads/:filename', (req: Request, res: Response) => {
@@ -500,7 +548,198 @@ async function startServer() {
     }
   });
 
-  // 5. Admin Routes (Protected by Firebase Auth Founder Allowlist or ADMIN_SECRET_KEY)
+  // 5. Admin Authentication Routes (Email/Password via env override or one-time DB setup)
+  const adminSetupSchema = z.object({
+    email: z.string().trim().email().max(150),
+    password: z.string().min(8).max(128),
+  });
+
+  const adminLoginSchema = z.object({
+    email: z.string().trim().email().max(150),
+    password: z.string().min(1).max(128),
+  });
+
+  const adminChangePasswordSchema = z.object({
+    newPassword: z.string().min(8).max(128),
+  });
+
+  app.get('/api/admin/auth/status', async (_req: Request, res: Response) => {
+    try {
+      const envCfg = getEnvAdminConfig();
+      const hasSecretKey = Boolean(process.env['ADMIN_SECRET_KEY']?.trim());
+      if (envCfg.active) {
+        res.json({
+          setupRequired: false,
+          envOverrideActive: true,
+          configuredEmail: envCfg.email,
+          hasSecretKey,
+        });
+        return;
+      }
+      const existing = await getAdminCredential();
+      res.json({
+        setupRequired: !existing,
+        envOverrideActive: false,
+        configuredEmail: existing?.email ?? SITE_CONFIG.email,
+        hasSecretKey,
+      });
+    } catch (error) {
+      console.error('Admin auth status check failed:', error);
+      res.status(500).json({ error: 'Unable to check admin account status.' });
+    }
+  });
+
+  app.post('/api/admin/auth/setup', async (req: Request, res: Response) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (isAuthRateLimited(clientIp, 10)) {
+        res.status(429).json({ error: 'Too many attempts. Please wait a few minutes.' });
+        return;
+      }
+
+      const envCfg = getEnvAdminConfig();
+      if (envCfg.active) {
+        res.status(409).json({
+          error: 'Admin credentials are already managed via server environment variables.',
+        });
+        return;
+      }
+
+      const parsed = adminSetupSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({
+          error: 'Please enter a valid email and a password of at least 8 characters.',
+        });
+        return;
+      }
+
+      const passwordHash = await hashPassword(parsed.data.password);
+      const created = await claimInitialAdminCredential(parsed.data.email, passwordHash);
+      if (!created) {
+        res.status(409).json({
+          error: 'Admin account has already been initialized. Please sign in with your password.',
+        });
+        return;
+      }
+
+      const token = createAdminSessionToken(created.email);
+      res.status(201).json({
+        success: true,
+        token,
+        email: created.email,
+      });
+    } catch (error) {
+      console.error('Admin setup failed:', error);
+      res.status(500).json({ error: 'Failed to initialize admin credentials.' });
+    }
+  });
+
+  app.post('/api/admin/auth/login', async (req: Request, res: Response) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (isAuthRateLimited(clientIp)) {
+        res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes.' });
+        return;
+      }
+
+      const parsed = adminLoginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Please enter both your admin email and password.' });
+        return;
+      }
+
+      const { email, password } = parsed.data;
+      const envCfg = getEnvAdminConfig();
+
+      if (envCfg.active) {
+        const ok = await verifyEnvAdminCredentials(email, password);
+        if (!ok) {
+          res.status(401).json({ error: 'Invalid admin email or password.' });
+          return;
+        }
+        const token = createAdminSessionToken(envCfg.email);
+        res.json({ success: true, token, email: envCfg.email, envOverrideActive: true });
+        return;
+      }
+
+      const existing = await getAdminCredential();
+      if (!existing) {
+        res.status(409).json({
+          error: 'Admin password has not been set up yet. Use the initial setup form first.',
+          setupRequired: true,
+        });
+        return;
+      }
+
+      const emailOk = timingSafeStringMatch(email.toLowerCase(), existing.email.toLowerCase());
+      const passwordOk = emailOk ? await verifyPassword(password, existing.passwordHash) : false;
+      if (!emailOk || !passwordOk) {
+        res.status(401).json({ error: 'Invalid admin email or password.' });
+        return;
+      }
+
+      const token = createAdminSessionToken(existing.email);
+      res.json({ success: true, token, email: existing.email, envOverrideActive: false });
+    } catch (error) {
+      console.error('Admin login failed:', error);
+      res.status(500).json({ error: 'Unable to sign in right now.' });
+    }
+  });
+
+  app.post('/api/admin/auth/change-password', requireAdminAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const envCfg = getEnvAdminConfig();
+      if (envCfg.active) {
+        res.status(409).json({
+          error:
+            'Password is controlled by the ADMIN_LOGIN_PASSWORD environment variable. Update it in your hosting Secrets panel.',
+        });
+        return;
+      }
+
+      const parsed = adminChangePasswordSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'New password must be at least 8 characters.' });
+        return;
+      }
+
+      const targetEmail =
+        req.adminEmail && req.adminEmail.includes('@') ? req.adminEmail : SITE_CONFIG.email;
+      const passwordHash = await hashPassword(parsed.data.newPassword);
+      const updated = await updateAdminCredential(targetEmail, passwordHash);
+      res.json({
+        success: true,
+        email: updated?.email ?? targetEmail,
+      });
+    } catch (error) {
+      console.error('Admin password update failed:', error);
+      res.status(500).json({ error: 'Could not update admin password.' });
+    }
+  });
+
+  app.get('/api/admin/info', requireAdminAuth, async (req: AuthRequest, res: Response) => {
+    const envCfg = getEnvAdminConfig();
+    const emailMode = process.env['RESEND_API_KEY']
+      ? 'Resend API'
+      : process.env['SMTP_HOST']
+        ? 'SMTP'
+        : 'Database Log Preview';
+    res.json({
+      success: true,
+      adminEmail: req.adminEmail ?? SITE_CONFIG.email,
+      authMode: envCfg.active ? 'env' : 'database',
+      secretKeyConfigured: Boolean(process.env['ADMIN_SECRET_KEY']?.trim()),
+      emailTransport: emailMode,
+      geminiConfigured: Boolean(
+        process.env['GEMINI_API_KEY'] && process.env['GEMINI_API_KEY'] !== 'MY_GEMINI_API_KEY',
+      ),
+      databaseConfigured: Boolean(process.env['SQL_HOST'] && process.env['SQL_DB_NAME']),
+      corsOriginsConfigured: Boolean(process.env['ALLOWED_CORS_ORIGINS']?.trim()),
+      amplifySpecPresent: fs.existsSync(path.resolve(process.cwd(), 'amplify.yml')),
+    });
+  });
+
+  // 6. Admin Lead Routes (Protected by Session Token, Firebase Allowlist, or ADMIN_SECRET_KEY)
   app.get('/api/admin/leads', requireAdminAuth, async (_req: Request, res: Response) => {
     try {
       const allLeads = await listLeads();

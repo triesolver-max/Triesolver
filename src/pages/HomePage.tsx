@@ -7,6 +7,7 @@ import {
   Clock,
   Layers,
   MapPin,
+  MessageCircle,
   Printer,
   ShieldCheck,
   SlidersHorizontal,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { SITE_CONFIG, type BusinessSegment } from '../config/site.ts';
+import { apiUrl } from '../lib/api.ts';
 import faqData from '../data/faq.json';
 import pricingData from '../data/pricing.json';
 import servicesData from '../data/services.json';
@@ -153,7 +155,7 @@ export function HomePage() {
     setTriageError(null);
     setTriageLoading(true);
     try {
-      const resp = await fetch('/api/triage-brief', {
+      const resp = await fetch(apiUrl('/api/triage-brief'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -185,7 +187,7 @@ export function HomePage() {
           <div className="lg:col-span-7 flex flex-col justify-between gap-8">
             <div className="space-y-5">
               <p className="text-sm font-medium text-[#0d7f7c] dark:text-[#2dd4bf]">
-                {SITE_CONFIG.descriptor} · {SITE_CONFIG.location}
+                {SITE_CONFIG.descriptor} · {SITE_CONFIG.serviceCoverage}
               </p>
 
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] text-[#0f1b3d] dark:text-[#e6edf7]">
@@ -193,8 +195,8 @@ export function HomePage() {
               </h1>
 
               <p className="font-serif-quote italic text-lg text-slate-600 dark:text-[#9aa5c0] max-w-xl">
-                Practical websites, Google Maps presence, social media, and print-ready branding for
-                shops, clinics, cafes, and local teams across Silchar.
+                Practical websites, Google Maps presence, social media, and print-ready branding —
+                supporting local businesses and Pan-India brands.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -294,7 +296,7 @@ export function HomePage() {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 mb-2 flex items-center justify-between text-xs text-slate-500 dark:text-[#7480a8]">
           <span>Click your business type to jump straight to a tailored plan</span>
-          <span className="hidden sm:inline">Silchar & Barak Valley</span>
+          <span className="hidden sm:inline">{SITE_CONFIG.serviceCoverage}</span>
         </div>
         <div className="relative flex overflow-hidden">
           <div className="flex gap-3 animate-segment-marquee shrink-0 pr-3">
@@ -846,7 +848,7 @@ export function HomePage() {
               Working Principles
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f1b3d] dark:text-[#e6edf7]">
-              Built for Silchar business owners who want plain answers
+              We support local and Pan-India businesses with plain answers
             </h2>
           </div>
 
@@ -854,8 +856,8 @@ export function HomePage() {
             {[
               {
                 icon: MapPin,
-                title: 'Local Silchar Context',
-                desc: 'We understand Barak Valley buying habits, bilingual signage needs, and local print press specifications.',
+                title: 'Local & Pan-India Support',
+                desc: 'Headquartered in Silchar and serving businesses across India with clear digital workflows and print-ready specifications.',
               },
               {
                 icon: ShieldCheck,
@@ -939,6 +941,17 @@ export function HomePage() {
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-[#9aa5c0]">
                   {founder.bio}
                 </p>
+                <a
+                  href={`https://wa.me/${founder.whatsapp}?text=${encodeURIComponent(
+                    SITE_CONFIG.whatsappPrefill,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold font-mono-tabular text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline pt-1"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>{founder.whatsappDisplay}</span>
+                </a>
               </div>
             ))}
           </div>

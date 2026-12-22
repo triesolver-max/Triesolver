@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site.ts';
+import { apiUrl } from '../lib/api.ts';
 
 const CLAUSES = [
   {
@@ -80,7 +81,7 @@ export function TermsPage() {
 
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/agreement/accept', {
+      const resp = await fetch(apiUrl('/api/agreement/accept'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

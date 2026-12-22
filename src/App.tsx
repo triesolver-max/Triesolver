@@ -14,12 +14,12 @@ import { TermsPage } from './pages/TermsPage.tsx';
 
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/': {
-    title: 'TrieSolver – Digital Growth & Offline Branding in Silchar',
+    title: 'TrieSolver – Digital Growth & Offline Branding (Local & Pan-India)',
     description:
-      'Choose the Right Path. Solve Your Problem. Practical websites, Google Business Profile, social media, and offline print branding in Silchar, Assam.',
+      'Choose the Right Path. Solve Your Problem. Practical websites, Google Business Profile, social media, and offline print branding supporting local and Pan-India businesses.',
   },
   '/pricing': {
-    title: 'Pricing & Estimator – TrieSolver Silchar',
+    title: 'Pricing & Estimator – TrieSolver',
     description:
       'Transparent INR packages (Track A from ₹999, Track B monthly, Offline branding from ₹499/design) with an interactive price estimator.',
   },
@@ -39,12 +39,12 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
       'Plain-language 10-clause service agreement covering milestones, third-party actuals, and 100% client account ownership.',
   },
   '/about': {
-    title: 'About Us – Sharuk, Deep & Fahim | TrieSolver Silchar',
+    title: 'About Us – Sharuk, Deep & Fahim | TrieSolver',
     description:
-      'Meet the three co-founders behind TrieSolver, serving local businesses across Silchar and Barak Valley.',
+      'Meet the three co-founders behind TrieSolver, supporting local businesses in Silchar and brands Pan-India.',
   },
   '/contact': {
-    title: 'Contact TrieSolver – Silchar, Assam',
+    title: 'Contact TrieSolver – Local & Pan-India Support',
     description:
       'Reach TrieSolver during business hours (Mon–Sat, 10 AM–7 PM IST) by WhatsApp, email, or quick enquiry.',
   },

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site.ts';
+import { apiUrl } from '../lib/api.ts';
 import servicesData from '../data/services.json';
 import { AppLink, useRouter } from '../lib/router.tsx';
 import { TrieSolverMark } from '../components/TrieSolverMark.tsx';
@@ -293,7 +294,7 @@ export function StartPage() {
     try {
       const fd = new FormData();
       Array.from(files).forEach((f) => fd.append('files', f));
-      const resp = await fetch('/api/upload', { method: 'POST', body: fd });
+      const resp = await fetch(apiUrl('/api/upload'), { method: 'POST', body: fd });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || 'Upload failed.');
       updateField('uploadedFiles', [...form.uploadedFiles, ...json.files]);
@@ -316,7 +317,7 @@ export function StartPage() {
     setSubmitting(true);
     setStepError(null);
     try {
-      const resp = await fetch('/api/enquiry', {
+      const resp = await fetch(apiUrl('/api/enquiry'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

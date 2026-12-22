@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, Mail, MapPin, MessageCircle } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site.ts';
+import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Users } from 'lucide-react';
+import { SITE_CONFIG, getWhatsappGroupLink } from '../config/site.ts';
+import { apiUrl } from '../lib/api.ts';
 
 export function ContactPage() {
   const [name, setName] = useState('');
@@ -12,13 +13,25 @@ export function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refId, setRefId] = useState<string | null>(null);
+  const [groupCopied, setGroupCopied] = useState(false);
+  const whatsappGroupHref = getWhatsappGroupLink();
+
+  function handleGroupClick() {
+    try {
+      navigator.clipboard?.writeText(SITE_CONFIG.whatsappPrefill);
+      setGroupCopied(true);
+      window.setTimeout(() => setGroupCopied(false), 4000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   async function handleQuickSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/enquiry', {
+      const resp = await fetch(apiUrl('/api/enquiry'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -50,10 +63,6 @@ export function ContactPage() {
     }
   }
 
-  const whatsappHref = `${SITE_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-    SITE_CONFIG.whatsappPrefill,
-  )}`;
-
   return (
     <div className="bg-[#f5f8fb] dark:bg-[#0b1430] py-14">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -64,7 +73,7 @@ export function ContactPage() {
               Contact TrieSolver
             </p>
             <h1 className="text-3xl font-extrabold tracking-tight text-[#0f1b3d] dark:text-[#e6edf7]">
-              Reach us in Silchar during business hours
+              Reach us during business hours — local & Pan-India
             </h1>
             <p className="text-sm text-slate-600 dark:text-[#9aa5c0]">
               Have a quick question about a package, offline print size, or existing Google profile?
@@ -76,8 +85,10 @@ export function ContactPage() {
             <div className="flex items-start gap-3">
               <MapPin className="w-5 h-5 text-[#0d7f7c] dark:text-[#2dd4bf] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">Location</p>
-                <p className="text-slate-600 dark:text-[#9aa5c0]">{SITE_CONFIG.location}</p>
+                <p className="font-semibold">Headquarters & Coverage</p>
+                <p className="text-slate-600 dark:text-[#9aa5c0]">
+                  {SITE_CONFIG.location} · {SITE_CONFIG.serviceCoverage}
+                </p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -99,21 +110,84 @@ export function ContactPage() {
                     {SITE_CONFIG.email}
                   </a>
                 </p>
-                <p className="text-xs text-slate-500 dark:text-[#7480a8] mt-0.5">
-                  Instagram: {SITE_CONFIG.instagram} · Facebook: {SITE_CONFIG.facebook}
+                <p className="text-xs text-slate-500 dark:text-[#7480a8] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>
+                    Instagram:{' '}
+                    <a
+                      href={SITE_CONFIG.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline"
+                    >
+                      {SITE_CONFIG.instagram}
+                    </a>
+                  </span>
+                  <span>·</span>
+                  <span>
+                    Facebook:{' '}
+                    <a
+                      href={SITE_CONFIG.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline"
+                    >
+                      {SITE_CONFIG.facebook}
+                    </a>
+                  </span>
                 </p>
               </div>
             </div>
 
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full min-h-[44px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-sm inline-flex items-center justify-center gap-2 mt-2"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Chat on WhatsApp</span>
-            </a>
+            <div className="pt-3 border-t border-slate-200 dark:border-[#22346a] space-y-2.5">
+              <p className="font-semibold text-[#0f1b3d] dark:text-[#e6edf7]">
+                {SITE_CONFIG.whatsappSupportTeamName} (WhatsApp)
+              </p>
+              {whatsappGroupHref && (
+                <div className="space-y-1">
+                  <a
+                    href={whatsappGroupHref}
+                    onClick={handleGroupClick}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[44px] px-4 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-xs inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>Join {SITE_CONFIG.whatsappSupportTeamName} Group</span>
+                  </a>
+                  {groupCopied && (
+                    <p className="text-[11px] text-[#0d7f7c] dark:text-[#2dd4bf]">
+                      Intro message copied — paste in the WhatsApp group if it does not auto-fill.
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="space-y-2">
+                {SITE_CONFIG.leadership.map((member) => (
+                  <a
+                    key={member.id}
+                    href={`https://wa.me/${member.whatsapp}?text=${encodeURIComponent(
+                      SITE_CONFIG.whatsappPrefill,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] hover:border-[#0d7f7c] dark:hover:border-[#2dd4bf] flex items-center justify-between gap-3 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0f1b3d] dark:text-[#e6edf7]">
+                        {member.role} — {member.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-[#9aa5c0] truncate">
+                        {member.focus}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono-tabular font-semibold text-[#0d7f7c] dark:text-[#2dd4bf] shrink-0">
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>{member.whatsappDisplay}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 

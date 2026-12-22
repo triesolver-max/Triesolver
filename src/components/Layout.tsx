@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
-import { Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site.ts';
+import { Menu, MessageCircle, Moon, Sun, Users, X } from 'lucide-react';
+import { SITE_CONFIG, getWhatsappGroupLink } from '../config/site.ts';
 import { AppLink, useRouter } from '../lib/router.tsx';
 import { TrieSolverWordmark } from './TrieSolverMark.tsx';
 
@@ -55,17 +55,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [groupCopied, setGroupCopied] = useState(false);
+  const whatsappGroupHref = getWhatsappGroupLink();
+
+  function handleGroupLinkClick() {
+    try {
+      navigator.clipboard?.writeText(SITE_CONFIG.whatsappPrefill);
+      setGroupCopied(true);
+      window.setTimeout(() => setGroupCopied(false), 4000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 240, damping: 32, restDelta: 0.001 });
 
   useEffect(() => {
     setMobileOpen(false);
+    setSupportOpen(false);
   }, [pathname]);
-
-  const whatsappHref = `${SITE_CONFIG.whatsappUrl}?text=${encodeURIComponent(
-    SITE_CONFIG.whatsappPrefill,
-  )}`;
 
   const isAdminRoute = pathname.startsWith('/admin');
 
@@ -203,11 +213,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
               “{SITE_CONFIG.siteTagline}”
             </p>
             <p className="text-sm leading-relaxed max-w-md">
-              {SITE_CONFIG.descriptor} for local businesses in {SITE_CONFIG.location}. Practical
-              digital presence and print-ready offline branding built around clear scopes and client
-              ownership.
+              {SITE_CONFIG.descriptor} supporting local businesses from {SITE_CONFIG.location} and
+              Pan-India. Practical digital presence and print-ready offline branding built around
+              clear scopes and client ownership.
             </p>
-            <div className="text-xs text-slate-500 dark:text-[#7480a8] space-y-1">
+            <div className="text-xs text-slate-500 dark:text-[#7480a8] space-y-1.5">
               <p>Business Hours: {SITE_CONFIG.businessHours}</p>
               <p>
                 Email:{' '}
@@ -218,9 +228,60 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {SITE_CONFIG.email}
                 </a>
                 {' · '}
-                Instagram: {SITE_CONFIG.instagram}
+                Instagram:{' '}
+                <a
+                  href={SITE_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline"
+                >
+                  {SITE_CONFIG.instagram}
+                </a>
                 {' · '}
-                Facebook: {SITE_CONFIG.facebook}
+                Facebook:{' '}
+                <a
+                  href={SITE_CONFIG.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline"
+                >
+                  {SITE_CONFIG.facebook}
+                </a>
+              </p>
+              <p className="pt-1">
+                <strong className="text-[#0f1b3d] dark:text-[#e6edf7]">
+                  {SITE_CONFIG.whatsappSupportTeamName}:
+                </strong>{' '}
+                {SITE_CONFIG.leadership.map((member, idx) => (
+                  <span key={member.id}>
+                    {idx > 0 && ' · '}
+                    <a
+                      href={`https://wa.me/${member.whatsapp}?text=${encodeURIComponent(
+                        SITE_CONFIG.whatsappPrefill,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline font-mono-tabular"
+                    >
+                      {member.role.replace('Founder & ', '').replace('Co-Founder & ', '')}{' '}
+                      {member.whatsappDisplay}
+                    </a>
+                  </span>
+                ))}
+                {whatsappGroupHref && (
+                  <>
+                    {' · '}
+                    <a
+                      href={whatsappGroupHref}
+                      onClick={handleGroupLinkClick}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0d7f7c] dark:text-[#2dd4bf] hover:underline font-semibold"
+                    >
+                      Join Support Group
+                    </a>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -266,12 +327,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </li>
               <li>
                 <AppLink href="/contact" className="hover:text-[#0d7f7c] dark:hover:text-[#2dd4bf]">
-                  Contact & Silchar Support
+                  Contact & Support
                 </AppLink>
               </li>
               <li>
                 <AppLink href="/admin" className="hover:text-[#0d7f7c] dark:hover:text-[#2dd4bf]">
-                  Founder Lead Register
+                  Admin Panel
                 </AppLink>
               </li>
             </ul>
@@ -288,18 +349,92 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Floating WhatsApp CTA (hidden on /admin) */}
+      {/* Floating Triesolver Support Team WhatsApp Menu (hidden on /admin) */}
       {!isAdminRoute && (
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Message TrieSolver on WhatsApp"
-          className="no-print fixed bottom-5 right-5 z-30 h-12 px-4 rounded-full shadow-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-sm inline-flex items-center gap-2 hover:scale-[1.03] transition-transform"
-        >
-          <MessageCircle className="w-4 h-4 shrink-0" />
-          <span className="whitespace-nowrap">WhatsApp Us</span>
-        </a>
+        <div className="no-print fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
+          {supportOpen && (
+            <div
+              role="dialog"
+              aria-label={SITE_CONFIG.whatsappSupportTeamName}
+              className="w-72 rounded-xl border border-slate-200 dark:border-[#22346a] bg-white dark:bg-[#0f1b3d] shadow-xl p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#22346a]">
+                <div>
+                  <p className="text-xs font-bold text-[#0f1b3d] dark:text-[#e6edf7]">
+                    {SITE_CONFIG.whatsappSupportTeamName}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-[#9aa5c0]">
+                    Direct WhatsApp support desk
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen(false)}
+                  aria-label="Close support team menu"
+                  className="w-8 h-8 rounded-md inline-flex items-center justify-center text-slate-500 hover:text-[#0f1b3d] dark:hover:text-[#e6edf7] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {whatsappGroupHref && (
+                  <div className="space-y-1">
+                    <a
+                      href={whatsappGroupHref}
+                      onClick={handleGroupLinkClick}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] flex items-center justify-between gap-2 text-xs font-semibold hover:opacity-95 transition-opacity"
+                    >
+                      <span className="truncate">
+                        Join {SITE_CONFIG.whatsappSupportTeamName} Group
+                      </span>
+                      <Users className="w-4 h-4 shrink-0" />
+                    </a>
+                    {groupCopied && (
+                      <p className="text-[11px] text-[#0d7f7c] dark:text-[#2dd4bf] px-1">
+                        Intro message copied — paste in group if WhatsApp does not auto-fill it.
+                      </p>
+                    )}
+                  </div>
+                )}
+                {SITE_CONFIG.leadership.map((member) => (
+                  <a
+                    key={member.id}
+                    href={`https://wa.me/${member.whatsapp}?text=${encodeURIComponent(
+                      SITE_CONFIG.whatsappPrefill,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] hover:border-[#0d7f7c] dark:hover:border-[#2dd4bf] flex items-center justify-between gap-2 text-xs transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#0f1b3d] dark:text-[#e6edf7] truncate">
+                        {member.role.replace('Founder & ', '').replace('Co-Founder & ', '')} ·{' '}
+                        {member.name}
+                      </p>
+                      <p className="font-mono-tabular text-[11px] text-[#0d7f7c] dark:text-[#2dd4bf]">
+                        {member.whatsappDisplay}
+                      </p>
+                    </div>
+                    <MessageCircle className="w-4 h-4 shrink-0 text-[#0d7f7c] dark:text-[#2dd4bf]" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSupportOpen((prev) => !prev)}
+            aria-expanded={supportOpen}
+            aria-label="Open Triesolver support team WhatsApp contacts"
+            className="h-12 px-4 rounded-full shadow-lg bg-[#0d7f7c] text-white dark:bg-[#2dd4bf] dark:text-[#0b1430] font-semibold text-sm inline-flex items-center gap-2 hover:scale-[1.03] transition-transform cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap">{SITE_CONFIG.whatsappSupportTeamName}</span>
+          </button>
+        </div>
       )}
     </div>
   );

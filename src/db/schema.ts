@@ -102,7 +102,16 @@ export const emailLogs = pgTable('email_logs', {
   providerMessageId: text('provider_message_id'),
 });
 
+export const adminCredentials = pgTable('admin_credentials', {
+  id: integer('id').primaryKey(),
+  email: text('email').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 export type LeadRow = typeof leads.$inferSelect;
 export type NewLeadRow = typeof leads.$inferInsert;
 export type AgreementAcceptanceRow = typeof agreementAcceptances.$inferSelect;
 export type EmailLogRow = typeof emailLogs.$inferSelect;
+export type AdminCredentialRow = typeof adminCredentials.$inferSelect;

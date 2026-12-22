@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowRight, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site.ts';
 import { AppLink } from '../lib/router.tsx';
 
@@ -9,19 +9,19 @@ export function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-4">
             <p className="text-xs font-semibold text-[#0d7f7c] dark:text-[#2dd4bf]">
-              About TrieSolver · {SITE_CONFIG.location}
+              About TrieSolver · {SITE_CONFIG.location} · {SITE_CONFIG.serviceCoverage}
             </p>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f1b3d] dark:text-[#e6edf7]">
-              Local-first clarity for digital growth and offline branding
+              Practical clarity for digital growth and offline branding
             </h1>
             <p className="font-serif-quote italic text-lg text-slate-600 dark:text-[#9aa5c0]">
               “{SITE_CONFIG.logoTagline}”
             </p>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-[#9aa5c0]">
-              TrieSolver started in Silchar with one simple observation: local business owners rarely
-              need complicated jargon or pricey retainers. They need accurate Google Maps listings,
-              clean websites they actually own, steady social presence, and print designs that look
-              sharp on the street.
+              TrieSolver started in Silchar with one simple observation: business owners rarely
+              need complicated jargon or pricey retainers. Whether local or Pan-India, they need
+              accurate Google Maps listings, clean websites they actually own, steady social
+              presence, and print designs that look sharp on the street.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <AppLink
@@ -91,6 +91,17 @@ export function AboutPage() {
                 <p className="text-sm leading-relaxed text-slate-600 dark:text-[#9aa5c0]">
                   {founder.bio}
                 </p>
+                <a
+                  href={`https://wa.me/${founder.whatsapp}?text=${encodeURIComponent(
+                    SITE_CONFIG.whatsappPrefill,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] text-xs font-semibold text-[#0d7f7c] dark:text-[#2dd4bf] inline-flex items-center gap-2 hover:border-[#0d7f7c] dark:hover:border-[#2dd4bf]"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span className="font-mono-tabular">WhatsApp {founder.whatsappDisplay}</span>
+                </a>
               </div>
             ))}
           </div>
@@ -102,10 +113,10 @@ export function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="rounded-xl border border-slate-200 dark:border-[#22346a] bg-[#f5f8fb] dark:bg-[#162550] p-6 space-y-2.5">
             <MapPin className="w-5 h-5 text-[#0d7f7c] dark:text-[#2dd4bf]" />
-            <h3 className="text-lg font-bold">Serving Silchar & Barak Valley</h3>
+            <h3 className="text-lg font-bold">We Support Local & Pan-India Businesses</h3>
             <p className="text-sm text-slate-600 dark:text-[#9aa5c0] leading-relaxed">
-              Whether you run a clinic near Hospital Road, a coaching centre in Tarapur, a cafe off
-              Club Road, or an automobile service bay, we meet in person or over WhatsApp during{' '}
+              Whether you run a local clinic, cafe, coaching centre, or a growing brand anywhere in
+              India, we meet in person in Silchar or collaborate remotely over WhatsApp during{' '}
               {SITE_CONFIG.businessHours}.
             </p>
           </div>

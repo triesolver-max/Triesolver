@@ -1,7 +1,7 @@
 # TrieSolver (`triesolver.com`)
 
 **Digital Growth Partner — Choose the Right Path. Solve Your Problem.**  
-Built for local businesses in Silchar, Assam, India.
+Headquartered in Silchar, Assam — supporting local and Pan-India businesses.
 
 ---
 
@@ -41,17 +41,38 @@ Built for local businesses in Silchar, Assam, India.
 
 ---
 
+## Admin Panel (`/admin`)
+- Supports **Email & Password** login (default admin email: `triesolver@gmail.com`), **Google Sign-In**, and optional `ADMIN_SECRET_KEY`.
+- **First-run setup**: If `ADMIN_LOGIN_PASSWORD` / `ADMIN_LOGIN_PASSWORD_HASH` is not set in environment variables, the first visitor to `/admin` sees an inline one-time setup form that hashes and locks the password in PostgreSQL (`scrypt` + random salt).
+- **Secrets override**: Setting `ADMIN_LOGIN_EMAIL` and `ADMIN_LOGIN_PASSWORD` (or `ADMIN_LOGIN_PASSWORD_HASH`) in your hosting Secrets panel always overrides the database credential.
+- Session tokens are held in browser memory only and expire after 12 hours.
+
+---
+
+## Connect to AWS Amplify
+This repository includes a ready-to-use `amplify.yml` build specification for **AWS Amplify Hosting**:
+
+1. Push this project to your GitHub repository.
+2. Open **AWS Amplify Console** → **Create new app** → connect your GitHub repo and branch.
+3. Amplify automatically detects `amplify.yml` (`npm ci` → `npm run build` → outputs `dist/` with SPA fallback rules).
+4. **Backend API note**: Because this app includes an Express backend + PostgreSQL database (`/api/*`), host the Node.js server separately (for example on AWS App Runner, Elastic Beanstalk, EC2, or Google Cloud Run) and set:
+   - In **AWS Amplify → Environment variables**: `VITE_API_BASE_URL=https://your-backend-api-url`
+   - In your **Backend server env vars**: `ALLOWED_CORS_ORIGINS=https://triesolver.com,https://www.triesolver.com,https://main.<app-id>.amplifyapp.com`
+5. Attach `triesolver.com` in **AWS Amplify → Hosting → Custom domains**, and add `triesolver.com` to Firebase Console → Authentication → Authorized domains if using Google Sign-In.
+
+---
+
 ## `[OWNER TO CONFIRM]` Launch Checklist
 
 Before publishing to `triesolver.com`, please confirm and update the following items:
 
-1. **`[OWNER TO CONFIRM]` Official WhatsApp Number**  
-   Replace `https://wa.me/91XXXXXXXXXX` in `src/config/site.ts` with TrieSolver's active business WhatsApp number.
+1. **Triesolver Support Team WhatsApp Links Configured**  
+   CEO (`+91 98644 45376`), CTO (`+91 93659 19269`), CMO (`+91 91811 38410`), and the `Triesolver support team` WhatsApp group invite link are configured in `src/config/site.ts` (overrideable via `VITE_WHATSAPP_GROUP_URL`).
 2. **`[OWNER TO CONFIRM]` Active Pricing Track (Track A vs Track B)**  
    Confirm whether both Track A (`₹999` / `₹1,999` / `₹3,999`) and Track B monthly plans (`₹999/mo` / `₹3,999/mo` / `₹4,999/mo`) remain active together in `src/data/pricing.json`.
 3. **`[OWNER TO CONFIRM]` GST Rate & Registration Status**  
    Confirm whether `gstRate: 0.18` in `src/config/site.ts` should appear as optional (`"if applicable"`) or mandatory based on TrieSolver's current GST registration.
 4. **`[OWNER TO CONFIRM]` Governing Law & Legal Counsel Review**  
    Have a qualified local lawyer in Silchar, Assam review the 10 clauses in `src/pages/TermsPage.tsx` (particularly Clause 10 jurisdiction: Silchar, Cachar District, Assam, India) prior to commercial use.
-5. **`[OWNER TO CONFIRM]` Authorized Founder Emails & Transactional Sender**  
-   Verify `ADMIN_EMAILS` in Secrets includes Sharuk, Deep, and Fahim's Google emails, and configure `RESEND_API_KEY` or SMTP credentials for `triesolver@gmail.com`.
+5. **`[OWNER TO CONFIRM]` Authorized Admin Credentials & Transactional Sender**  
+   Claim your admin password on `/admin` (or configure `ADMIN_LOGIN_EMAIL` / `ADMIN_LOGIN_PASSWORD` in Secrets), verify `ADMIN_EMAILS` includes authorized Google accounts, and configure `RESEND_API_KEY` or SMTP credentials for `triesolver@gmail.com`.
